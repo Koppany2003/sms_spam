@@ -1,20 +1,27 @@
-# 3. fázis – Az első gépi tanulási modell
+Ebben a lépésben a korábban elkészült logisztikus regresszió mellé bekerült a döntési fa. Elkészült a tanítási és kiértékelési folyamat, valamint a böngészőből használható felület.
 
-Ebben a fázisban az adatbetöltés mellé bekerült az első osztályozó. A logisztikus regressziót választottuk első próbának, mert így külön ellenőrizhető a szövegfeldolgozás és a gépi tanulási modell kapcsolata.
 
-## Most felkerült és módosult fájlok
+- `src/config.py` – bekerültek a modellekhez és az értékeléshez szükséges közös beállítások.
+- `requirements.txt` – kiegészült a diagramokhoz, a modellmentéshez és a webes felülethez szükséges csomagokkal.
+- `src/model_training.py` – betanítja és összehasonlítja a logisztikus regressziót és a döntési fát.
+- `train.py` – parancssorból elindítja a tanítást és kiírja a mérési eredményeket.
+- `app.py` – a Streamlit-felület, ahol SMS-t lehet beírni, modellt választani és megtekinteni a besorolást.
+- `tests/test_models.py` – ellenőrzi, hogy mindkét modell betanítható és tud előrejelzést adni.
 
-- `src/config.py` – bekerült a tanításnál használt rögzített véletlenmag.
-- `requirements.txt` – a `scikit-learn` is bekerült, mert ezt használjuk a TF-IDF-hez és a modellhez.
-- `src/elso_modell.py` – létrehozza a TF-IDF-feldolgozást és a logisztikus regressziót egy közös feldolgozási folyamatban.
-- `tests/test_elso_modell.py` – példaüzeneteken ellenőrzi, hogy a modell betanítható és tud új üzenetet besorolni.
+Az adatokat tanító-, ellenőrző- és teszthalmazra osztjuk. A modell kiválasztása az ellenőrző adatok alapján történik, a végső mérés pedig külön teszthalmazon. A program accuracy, precision, recall és F1-értékeket számol, valamint tévesztési mátrixokat és összehasonlító diagramot készít.
 
-A TF-IDF egy- és kétszavas kifejezéseket is figyelembe vesz. A szótár a tanítás során jön létre, így az új üzenetek feldolgozása ugyanazt a módszert használja.
+## Futtatás
 
-## Ellenőrzés
+A tanítás és az eredmények előállítása:
 
 ```powershell
-python -m unittest discover -s tests -v
+python train.py
 ```
 
-A következő fázisban egy második modellt is kipróbálunk, és elkészítjük a tanítóprogramot meg a webes felületet.
+A webes felület indítása:
+
+```powershell
+python -m streamlit run app.py
+```
+
+A felület angol SMS-ekkel használható megbízhatóbban, mert az eredeti tanítóadat is angol nyelvű.
