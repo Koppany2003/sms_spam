@@ -1,5 +1,3 @@
-"""A projekt alapmappáinak közös beállításai."""
-
 from pathlib import Path
 
 PROJEKT_GYOKER = Path(__file__).resolve().parents[1]
@@ -13,5 +11,13 @@ ADATFORRAS_URL = (
     "sms+spam+collection.zip"
 )
 
-# A gépi tanulási modell ismételhető tanításához használt beállítás.
 VELETLEN_MAG = 42
+
+CIKKEK = ["ham", "spam"]
+TESZT_ARANY = 0.20
+
+MODEL_DIR = MODELL_MAPPA
+REPORT_DIR = EREDMENY_MAPPA
+RANDOM_STATE = VELETLEN_MAG
+TEST_SIZE = TESZT_ARANY
+LABELS = CIKKEK
