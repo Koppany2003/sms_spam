@@ -1,0 +1,7 @@
+Adatforrás hivatkozása:
+
+Almeida, T. és Hidalgo, J. (2011). SMS Spam Collection [adatállomány]. UCI Machine Learning Repository.
+https://doi.org/10.24432/C5CC84
+
+Az UCI adatlapján feltüntetett licenc: Creative Commons Nevezd meg! 4.0 Nemzetközi (CC BY 4.0).
+https://creativecommons.org/licenses/by/4.0/

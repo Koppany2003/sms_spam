@@ -1,27 +1,30 @@
-Ebben a lépésben a korábban elkészült logisztikus regresszió mellé bekerült a döntési fa. Elkészült a tanítási és kiértékelési folyamat, valamint a böngészőből használható felület.
+# 5. fázis – Eredmények letöltése és dokumentáció
 
+Az utolsó fejlesztési lépésben az alkalmazás kiegészült azzal, hogy a mérési eredményeket CSV-fájlként is le lehessen tölteni. Emellett elkészült a teljes projekt rövid leírása és a beadandóhoz szükséges dokumentáció.
 
-- `src/config.py` – bekerültek a modellekhez és az értékeléshez szükséges közös beállítások.
-- `requirements.txt` – kiegészült a diagramokhoz, a modellmentéshez és a webes felülethez szükséges csomagokkal.
-- `src/model_training.py` – betanítja és összehasonlítja a logisztikus regressziót és a döntési fát.
-- `train.py` – parancssorból elindítja a tanítást és kiírja a mérési eredményeket.
-- `app.py` – a Streamlit-felület, ahol SMS-t lehet beírni, modellt választani és megtekinteni a besorolást.
-- `tests/test_models.py` – ellenőrzi, hogy mindkét modell betanítható és tud előrejelzést adni.
+## Most felkerült fájlok
 
-Az adatokat tanító-, ellenőrző- és teszthalmazra osztjuk. A modell kiválasztása az ellenőrző adatok alapján történik, a végső mérés pedig külön teszthalmazon. A program accuracy, precision, recall és F1-értékeket számol, valamint tévesztési mátrixokat és összehasonlító diagramot készít.
+- `src/eredmeny_export.py` – a modellek mérési eredményeit magyar oszlopnevekkel CSV-fájlba alakítja.
+- `pages/1_eredmenyek_letoltese.py` – külön Streamlit-oldal az eredmények letöltéséhez.
+- `tests/test_eredmeny_export.py` – ellenőrzi a CSV fejlécét, a modellneveket és a százalékos formátumot.
+- `README.md` – röviden bemutatja a teljes projektet és a futtatást.
+- `MI_HASZNALAT.md` – a generatív MI használatának dokumentálása.
+- `PROJEKTTERV.md` – a két hallgató feladatainak és a tényleges munkának a nyilvántartása.
+- `ADATFORRAS_ES_LICENC.md` és `ADATFORRAS_HIVATKOZAS.txt` – az adatállomány forrása és felhasználási feltételei.
+- `GITHUB_MUNKAFOLYAMAT.md` – a közös GitHub-munkához készült útmutató.
 
-## Futtatás
+A CSV pontosvesszővel tagolt, és UTF-8 BOM-mal készül, hogy a magyar ékezetek táblázatkezelőben is megfelelően jelenjenek meg.
 
-A tanítás és az eredmények előállítása:
+## Ellenőrzés
 
 ```powershell
-python train.py
+python -m unittest discover -s tests -v
 ```
 
-A webes felület indítása:
+A teljes alkalmazás indítása:
 
 ```powershell
 python -m streamlit run app.py
 ```
 
-A felület angol SMS-ekkel használható megbízhatóbban, mert az eredeti tanítóadat is angol nyelvű.
+A Streamlit oldalsávjában megjelenik az eredmények letöltésére szolgáló oldal is. A projektterv és az MI-használati leírás kitöltendő részeit a tényleges közös munka alapján egészítsétek ki.
