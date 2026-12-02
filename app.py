@@ -1,8 +1,9 @@
-"""Magyar nyelvű Streamlit-felület az SMS-spamfelismerő alkalmazáshoz."""
+"""Streamlit user interface for the SMS spam classifier."""
 
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 import joblib
 import streamlit as st
@@ -10,144 +11,115 @@ import streamlit as st
 from src.config import MODEL_DIR, REPORT_DIR
 from src.model_training import train_and_evaluate
 
-st.set_page_config(page_title="SMS-spamfelismerő", page_icon="📩", layout="wide")
+st.set_page_config(page_title="SMS Spam felismerő", page_icon="📩", layout="wide")
 
 
 @st.cache_resource
-def modellek_betoltese():
-    """Betölti a mentett modelleket; első indításkor szükség esetén tanít is."""
-    szukseges_fajlok = [
+def load_project_models():
+    """Load saved pipelines; train them automatically on the first run."""
+    required_files = [
         MODEL_DIR / "logistic_regression.joblib",
         MODEL_DIR / "decision_tree.joblib",
         REPORT_DIR / "metrics.json",
     ]
-    if not all(utvonal.exists() for utvonal in szukseges_fajlok):
+    if not all(path.exists() for path in required_files):
         train_and_evaluate()
 
-    modellek = {
-        "Logisztikus regresszió": joblib.load(
-            MODEL_DIR / "logistic_regression.joblib"
-        ),
+    models = {
+        "Logisztikus regresszió": joblib.load(MODEL_DIR / "logistic_regression.joblib"),
         "Döntési fa": joblib.load(MODEL_DIR / "decision_tree.joblib"),
     }
-    with (REPORT_DIR / "metrics.json").open("r", encoding="utf-8") as fajl:
-        meroszamok = json.load(fajl)
-    return modellek, meroszamok
+    with (REPORT_DIR / "metrics.json").open("r", encoding="utf-8") as file:
+        metrics = json.load(file)
+    return models, metrics
 
 
-st.title("📩 Kéretlen SMS-ek felismerése")
+st.title("📩 Spam üzenetek felismerése")
 st.write(
-    "Az alkalmazás gépi tanulással becsüli meg, hogy egy üzenet kéretlen (spam) "
-    "vagy normál üzenet-e. Két modellt lehet kipróbálni: logisztikus regressziót "
-    "és döntési fát."
+    "A program gépi tanulással becsüli meg, hogy egy SMS spam vagy normál üzenet. "
+    "A két kipróbált modell: logisztikus regresszió és döntési fa."
 )
 
 try:
-    with st.spinner(
-        "A modellek betöltése folyamatban van. Első indításkor az adatállomány "
-        "letöltése és a modellek tanítása is megtörténik..."
-    ):
-        modellek, projekt_meroszamok = modellek_betoltese()
-except Exception as hiba:
-    st.error(f"Nem sikerült betölteni a modelleket: {hiba}")
-    st.info("Ellenőrizd az internetkapcsolatot és a telepített csomagokat, majd indítsd újra az alkalmazást.")
+    with st.spinner("Modellek betöltése – első indításkor az adatállomány letöltése és a tanítás is megtörténik..."):
+        models, project_metrics = load_project_models()
+except Exception as error:
+    st.error(f"Nem sikerült betölteni a modelleket: {error}")
+    st.info("Ellenőrizd az internetkapcsolatot, majd indítsd újra az alkalmazást.")
     st.stop()
 
-modellkulcsok = {
-    "Logisztikus regresszió": "logistic_regression",
-    "Döntési fa": "decision_tree",
+best_key = project_metrics["best_model"]
+model_labels = {
+    "logistic_regression": "Logisztikus regresszió",
+    "decision_tree": "Döntési fa",
 }
-
-st.sidebar.header("Beállítások")
-kivalasztott_modell_neve = st.sidebar.selectbox(
-    "Használt gépi tanulási modell", list(modellek.keys())
-)
-kivalasztott_modell = modellek[kivalasztott_modell_neve]
-kivalasztott_modell_kulcsa = modellkulcsok[kivalasztott_modell_neve]
+model_names = list(models.keys())
+model_choice = st.sidebar.selectbox("Használt modell", model_names)
 
 st.sidebar.caption(
-    "Az adatbázis angol és magyar nyelvű SMS-eket is tartalmaz, így mindkét nyelven használható."
+    "Az adatbázis angol nyelvű SMS-eket tartalmaz, ezért a modell elsősorban angol üzenetekre használható."
 )
 
-bal_oszlop, jobb_oszlop = st.columns([1.2, 0.8])
-
-with bal_oszlop:
-    st.subheader("Üzenet vizsgálata")
-    uzenet = st.text_area(
+left_column, right_column = st.columns([1.2, 0.8])
+with left_column:
+    st.subheader("Üzenet ellenőrzése")
+    message = st.text_area(
         "Másold ide az SMS vagy e-mail szövegét:",
         height=160,
         placeholder="Példa: Congratulations! You have won a free prize...",
     )
-    ellenorzes_gomb = st.button(
-        "Üzenet ellenőrzése", type="primary", use_container_width=True
-    )
+    check_button = st.button("Üzenet ellenőrzése", type="primary", use_container_width=True)
 
-    if ellenorzes_gomb:
-        if not uzenet.strip():
-            st.warning("Először írj be egy üzenetet!")
+    if check_button:
+        if not message.strip():
+            st.warning("Előbb írj be egy üzenetet.")
         else:
-            becsles = kivalasztott_modell.predict([uzenet])[0]
-            valoszinusegek = kivalasztott_modell.predict_proba([uzenet])[0]
-            kategoriak = list(kivalasztott_modell.classes_)
-            spam_valoszinuseg = float(valoszinusegek[kategoriak.index("spam")])
+            selected_model = models[model_choice]
+            prediction = selected_model.predict([message])[0]
+            probabilities = selected_model.predict_proba([message])[0]
+            classes = list(selected_model.classes_)
+            spam_probability = float(probabilities[classes.index("spam")])
 
-            if becsles == "spam":
-                st.error("⚠️ A kiválasztott modell szerint ez az üzenet KÉRETLEN (SPAM).")
+            if prediction == "spam":
+                st.error("⚠️ A modell szerint ez az üzenet SPAM.")
             else:
-                st.success("✅ A kiválasztott modell szerint ez az üzenet NEM SPAM.")
+                st.success("✅ A modell szerint ez az üzenet NEM SPAM.")
 
-            st.metric("A spam besorolás becsült valószínűsége", f"{spam_valoszinuseg * 100:.1f}%")
+            st.metric("Spam valószínűségi becslés", f"{spam_probability * 100:.1f}%")
             st.caption(
-                "A százalék a modell becslését mutatja, nem garantált bizonyosságot. "
-                "A hibás besorolás lehetősége mindig fennáll."
+                "A százalék a modell becslése, nem garantált bizonyosság. "
+                "A téves besorolás lehetősége mindig fennáll."
             )
 
-with jobb_oszlop:
-    st.subheader("A tanítóadatok összefoglalása")
-    elso_meroszam, masodik_meroszam = st.columns(2)
-    elso_meroszam.metric(
-        "Összes üzenet", f"{projekt_meroszamok['dataset_rows']:,}".replace(",", " ")
-    )
-    masodik_meroszam.metric(
-        "Kéretlen üzenet", f"{projekt_meroszamok['spam_messages']:,}".replace(",", " ")
-    )
-    st.write(f"Tanító adatok: **{projekt_meroszamok['train_rows']}** üzenet")
-    st.write(f"Ellenőrző adatok: **{projekt_meroszamok['validation_rows']}** üzenet")
-    st.write(f"Végső tesztadatok: **{projekt_meroszamok['test_rows']}** üzenet")
-    legjobb_nev = {
-        "logistic_regression": "Logisztikus regresszió",
-        "decision_tree": "Döntési fa",
-    }.get(projekt_meroszamok["best_model"], projekt_meroszamok["best_model"])
-    st.write(f"Ellenőrző adatok alapján legjobb modell: **{legjobb_nev}**")
+with right_column:
+    st.subheader("A tanítás adatai")
+    first_metric, second_metric = st.columns(2)
+    first_metric.metric("Összes SMS", f"{project_metrics['dataset_rows']:,}".replace(",", " "))
+    second_metric.metric("Spam üzenet", f"{project_metrics['spam_messages']:,}".replace(",", " "))
+    st.write(f"Tanítóhalmaz: **{project_metrics['train_rows']}** üzenet")
+    st.write(f"Validációs halmaz: **{project_metrics['validation_rows']}** üzenet")
+    st.write(f"Végső teszthalmaz: **{project_metrics['test_rows']}** üzenet")
+    st.write(f"Legjobb F1 modell: **{model_labels[best_key]}**")
 
 st.divider()
-st.subheader(f"A kiválasztott modell teljesítménye: {kivalasztott_modell_neve}")
-modell_meroszamai = projekt_meroszamok["metrics"][kivalasztott_modell_kulcsa]
-meroszam_oszlopok = st.columns(4)
-megjelenitendo_meroszamok = [
-    ("accuracy", "Összesített pontosság"),
-    ("precision", "Pozitív találatok pontossága"),
-    ("recall", "Érzékenység"),
-    ("f1_score", "F1-mérték"),
-]
-for oszlop, (kulcs, cimke) in zip(meroszam_oszlopok, megjelenitendo_meroszamok):
-    oszlop.metric(cimke, f"{modell_meroszamai[kulcs] * 100:.1f}%")
+st.subheader("Modellek összehasonlítása")
+metric_columns = st.columns(4)
+for column, metric_key, label in zip(
+    metric_columns,
+    ["accuracy", "precision", "recall", "f1_score"],
+    ["Accuracy", "Precision (spam)", "Recall (spam)", "F1-score (spam)"],
+):
+    column.metric(label, f"{project_metrics['metrics'][best_key][metric_key] * 100:.1f}%")
 
-abra_utvonala = REPORT_DIR / "model_comparison.png"
-if abra_utvonala.exists():
-    st.image(str(abra_utvonala), caption="A két gépi tanulási modell teljesítményének összehasonlítása")
+chart_path = REPORT_DIR / "model_comparison.png"
+if chart_path.exists():
+    st.image(str(chart_path), caption="A két modell teljesítményének összehasonlítása")
 
-with st.expander("Tévesztési mátrix – logisztikus regresszió"):
-    abra_utvonala = REPORT_DIR / "confusion_matrix_logistic_regression.png"
-    if abra_utvonala.exists():
-        st.image(str(abra_utvonala))
-
-with st.expander("Tévesztési mátrix – döntési fa"):
-    abra_utvonala = REPORT_DIR / "confusion_matrix_decision_tree.png"
-    if abra_utvonala.exists():
-        st.image(str(abra_utvonala))
-
-st.caption(
-    "Fontos: ez egy oktatási célú bemutatóprogram. Ne alapozz kizárólag erre "
-    "biztonsági vagy pénzügyi döntést, és ne tekintsd a modell eredményét tévedhetetlennek."
-)
+with st.expander("Confusion matrix – logisztikus regresszió"):
+    image_path = REPORT_DIR / "confusion_matrix_logistic_regression.png"
+    if image_path.exists():
+        st.image(str(image_path))
+with st.expander("Confusion matrix – döntési fa"):
+    image_path = REPORT_DIR / "confusion_matrix_decision_tree.png"
+    if image_path.exists():
+        st.image(str(image_path))
