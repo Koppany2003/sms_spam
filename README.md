@@ -26,5 +26,3 @@ A teljes alkalmazás indítása:
 ```powershell
 python -m streamlit run app.py
 ```
-
-A Streamlit oldalsávjában megjelenik az eredmények letöltésére szolgáló oldal is. A projektterv és az MI-használati leírás kitöltendő részeit a tényleges közös munka alapján egészítsétek ki.
