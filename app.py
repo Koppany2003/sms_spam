@@ -66,8 +66,7 @@ kivalasztott_modell = modellek[kivalasztott_modell_neve]
 kivalasztott_modell_kulcsa = modellkulcsok[kivalasztott_modell_neve]
 
 st.sidebar.caption(
-    "Az adatállomány angol nyelvű SMS-eket tartalmaz, ezért a modell elsősorban "
-    "angol üzenetek osztályozására alkalmas."
+    "Az adatbázis angol és magyar nyelvű SMS-eket is tartalmaz, így mindkét nyelven használható."
 )
 
 bal_oszlop, jobb_oszlop = st.columns([1.2, 0.8])
