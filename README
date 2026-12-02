@@ -1,0 +1,95 @@
+#  SMS Spam Felismerő Rendszer
+
+Féléves csapatprojekt Python programozás és gépi tanulás tantárgyból.  
+A projekt egy gépi tanuláson alapuló üzenetszűrő rendszert és interaktív **Streamlit** webes felületet valósít meg, amely két osztályozó modell (**Logisztikus regresszió** és **Döntési fa**) segítségével becsüli meg, hogy egy beérkező SMS vagy rövid üzenet **spam** vagy **normál (ham)**.
+
+---
+
+##  Csapattagok és feladatmegosztás
+
+| Hallgató | Felelősségi körök | Érintett fájlok |
+| :--- | :--- | :--- |
+| **[Kocsis Koppány]** | Problémadefiníció és rendszerfelépítés, adatbetöltő és duplikátumszűrő modul, magyar nyelvű adathalmaz-bővítés, Streamlit webes felület és élő tesztelés | `src/config.py`, `src/data_loader.py`, `magyar_nyelv.py`, `data/SMSSpamCollection`, `app.py` |
+| **[Mecséry Zénó Máté]** | TF-IDF szövegfeldolgozási pipeline, Logisztikus regresszió és Döntési fa modellek tanítása, rétegzett adatfelosztás és kiértékelés, grafikonok és egységtesztek | `src/model_training.py`, `train.py`, `tests/test_data_loader.py`, `tests/test_models.py`, `reports/` |
+
+---
+
+##  Projekt struktúra
+
+```text
+spam_sms_project_magyar/
+├── data/
+│   └── SMSSpamCollection                      # Tabulátorral tagolt (ham/spam) angol és magyar üzenetadatbázis
+├── src/
+│   ├── __init__.py                            # Csomag inicializálás
+│   ├── config.py                              # Központi elérési utak, random seed (42) és felosztási arányok
+│   ├── data_loader.py                         # Adatállomány letöltése, beolvasása és duplikátumok szűrése
+│   └── model_training.py                      # TF-IDF pipeline, két modell tanítása, kiértékelés és ábrák
+├── models/
+│   ├── logistic_regression.joblib             # Mentett Logisztikus regresszió pipeline
+│   └── decision_tree.joblib                   # Mentett Döntési fa pipeline
+├── reports/
+│   ├── metrics.json                           # Részletes teljesítménymutatók és statisztikák
+│   ├── model_comparison.png                   # A két modell metrikáinak összehasonlító grafikonja
+│   ├── confusion_matrix_logistic_regression.png
+│   └── confusion_matrix_decision_tree.png
+├── tests/
+│   ├── test_data_loader.py                    # Adatbetöltő és formátum-ellenőrző egységtesztek
+│   └── test_models.py                         # Modell tanítási és predikciós egységtesztek
+├── app.py                                     # Interaktív Streamlit felhasználói felület
+├── train.py                                   # Parancssori indítófájl a modellek betanításához
+├── magyar_nyelv.py                            # Magyar nyelvű tanítópéldák generálása az adatbázishoz
+├── DATASET_ATTRIBUTION.md                     # Alap adatkészlet forrásmegjelölése
+├── requirements.txt                           # Szükséges Python csomagok
+└── README.md                                  # Projektdokumentáció
+```
+
+---
+
+##  Módszertan és technikai megvalósítás
+
+* **Adatforrás és előkészítés:** A rendszer a nemzetközi *UCI SMS Spam Collection* adatbázisra épül (`data/SMSSpamCollection`), amelyet a `magyar_nyelv.py` szkripttel generált magyar nyelvű spam és normál üzenetekkel egészítettünk ki. A `data_loader.py` ellenőrzi a címkéket és eltávolítja az ismétlődő sorokat.
+* **Szövegvektorizáció (TF-IDF):** A szövegeket `TfidfVectorizer` alakítja számmátrixszá 1–2 szavas kifejezésekkel (`ngram_range=(1, 2)`), ékezetkezeléssel (`strip_accents="unicode"`), logaritmikus gyakoriságskálázással (`sublinear_tf=True`) és `min_df=2` zajszűréssel. A vektorizáló `scikit-learn Pipeline`-ba van zárva, így kizárólag a tanítóhalmazból épül fel.
+* **Adatfelosztás:** Rétegzett mintavételezéssel (`stratify`) **70% tanító-, 10% validációs és 20% végső teszthalmazra** bontottuk az adatokat. A validációs F1-score alapján választjuk ki a jobb modellt, majd a teljes 80%-os fejlesztői halmazon újratanítva értékeljük ki őket a teszthalmazon.
+* **Összehasonlított modellek:**
+  1. **Logisztikus regresszió** (`LogisticRegression(max_iter=1000, random_state=42)`)
+  2. **Döntési fa** (`DecisionTreeClassifier(max_depth=30, min_samples_leaf=2, class_weight="balanced", random_state=42)`)
+
+---
+
+##  Telepítés és futtatás
+
+1. **Virtuális környezet létrehozása és aktiválása (opcionális):**
+   ```powershell
+   python -m venv .venv
+   .venv\Scripts\Activate.ps1
+   ```
+
+2. **Szükséges csomagok telepítése:**
+   ```powershell
+   python -m pip install -r requirements.txt
+   ```
+
+3. **Modellek betanítása és kiértékelése:**
+   ```powershell
+   python train.py
+   ```
+   *A folyamat elmenti a betanított `.joblib` modelleket a `models/` mappába, az eredményeket és ábrákat pedig a `reports/` mappába.*
+
+4. **Webes felület indítása:**
+   ```powershell
+   python -m streamlit run app.py
+   ```
+
+5. **Egységtesztek futtatása:**
+   ```powershell
+   python -m unittest discover tests
+   ```
+
+---
+
+##  A webes felület funkciói
+
+* **Modellválasztás:** A bal oldali sávban váltható a *Logisztikus regresszió* és a *Döntési fa* modell.
+* **Valós idejű üzenetellenőrzés:** Magyar vagy angol nyelvű SMS/e-mail szöveg beírása után a felület megjeleníti a besorolást (`SPAM` / `NEM SPAM`) és a százalékos spam-valószínűségi becslést.
+* **Statisztikák és kiértékelés:** Megjeleníti az adatbázis felosztási számait, a legjobb modell tesztmetrikáit (*Accuracy, Precision, Recall, F1-score*), az összehasonlító oszlopdiagramot és mindkét modell tévesztési mátrixát (*Confusion Matrix*).
